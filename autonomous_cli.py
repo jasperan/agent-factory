@@ -331,7 +331,7 @@ def run_with_live_progress(runner: AutonomousRunner, accepted: List[Suggestion])
         console.print()
         console.print(Panel(
             logs[:3000] + ("..." if len(logs) > 3000 else ""),
-            title=f"[bold yellow]🔧 WORKER OUTPUT[/bold yellow]",
+            title="[bold yellow]🔧 WORKER OUTPUT[/bold yellow]",
             subtitle=suggestion.title[:40],
             border_style="yellow"
         ))
@@ -369,7 +369,7 @@ def run_with_live_progress(runner: AutonomousRunner, accepted: List[Suggestion])
         ))
         
         # Run suggestion (callbacks will show progress)
-        print_agent_output("worker", f"Starting implementation...")
+        print_agent_output("worker", "Starting implementation...")
         success = runner.run_suggestion(suggestion)
         
         # Show diff
@@ -377,7 +377,7 @@ def run_with_live_progress(runner: AutonomousRunner, accepted: List[Suggestion])
         if diff and "(No changes" not in diff:
             console.print(Panel(
                 diff[:2000] + ("..." if len(diff) > 2000 else ""),
-                title=f"[bold green]📝 FILE CHANGES[/bold green]",
+                title="[bold green]📝 FILE CHANGES[/bold green]",
                 border_style="green" if success else "red"
             ))
         
@@ -639,7 +639,7 @@ def run_headless(config: AutonomousConfig):
         pass
     
     # Summary
-    console.print(f"\n[bold]Results:[/bold]")
+    console.print("\n[bold]Results:[/bold]")
     console.print(f"  Completed: {run.completed_count}")
     console.print(f"  Failed: {run.failed_count}")
     
