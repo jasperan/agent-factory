@@ -34,6 +34,7 @@ poetry.lock
 .env
 .env.local
 .env.vps
+.env.production
 
 # IDE
 .vscode/
