@@ -357,22 +357,17 @@ def run_with_live_progress(runner: AutonomousRunner, accepted: List[Suggestion])
     runner.on_verdict = on_verdict
     
     console.print()
-    print_agent_output("system", f"Starting autonomous run with {len(accepted)} suggestions")
     console.print()
     
-    for i, suggestion in enumerate(accepted):
-        # Show suggestion header
+    def before_suggestion(i: int, total: int, suggestion: Suggestion):
         console.print(Panel.fit(
             f"[bold]{suggestion.title}[/bold]\n[dim]{suggestion.description[:200]}...[/dim]",
-            title=f"[bold cyan]📋 Suggestion {i+1}/{len(accepted)}[/bold cyan]",
+            title=f"[bold cyan]📋 Suggestion {i+1}/{total}[/bold cyan]",
             border_style="cyan"
         ))
-        
-        # Run suggestion (callbacks will show progress)
         print_agent_output("worker", "Starting implementation...")
-        success = runner.run_suggestion(suggestion)
-        
-        # Show diff
+
+    def after_suggestion(i: int, total: int, suggestion: Suggestion, success: bool):
         diff = runner.get_git_diff()
         if diff and "(No changes" not in diff:
             console.print(Panel(
@@ -380,12 +375,15 @@ def run_with_live_progress(runner: AutonomousRunner, accepted: List[Suggestion])
                 title="[bold green]📝 FILE CHANGES[/bold green]",
                 border_style="green" if success else "red"
             ))
-        
+
         status_icon = "✅" if success else "❌"
         status_color = "green" if success else "red"
         console.print(f"\n[{status_color}]{status_icon} Suggestion {i+1} {'completed' if success else 'failed'}[/{status_color}]\n")
         console.print("─" * 60)
-    
+
+    # run_all creates runner.current_run so the caller can persist it afterwards
+    runner.run_all(accepted, before_suggestion=before_suggestion, after_suggestion=after_suggestion)
+
     print_agent_output("system", "Autonomous run complete!")
 
 
