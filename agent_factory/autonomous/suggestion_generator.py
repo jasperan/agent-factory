@@ -167,6 +167,10 @@ class SuggestionGenerator:
         for ext in extensions:
             for path in target_dir.rglob(f'*{ext}'):
                 if path.is_file():
+                    # Skip symlinks that resolve outside the target repo.
+                    if not path.resolve().is_relative_to(repo_root.resolve()):
+                        logger.warning(f"Ignoring file outside target repo: {path}")
+                        continue
                     rel_path = str(path.relative_to(repo_root))
                     
                     # Check exclusions
@@ -202,8 +206,12 @@ class SuggestionGenerator:
             List of improvement opportunities found
         """
         repo_root = self.config.get_target_path()
-        full_path = repo_root / file_path
-        
+        # Resolve symlinks: never read outside the target repo into a prompt.
+        full_path = (repo_root / file_path).resolve()
+        if not full_path.is_relative_to(repo_root.resolve()):
+            logger.warning(f"Ignoring file outside target repo: {file_path}")
+            return []
+
         if not full_path.exists():
             return []
 
