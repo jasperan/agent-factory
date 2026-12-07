@@ -8,24 +8,24 @@ Manages the complete autonomous code improvement cycle:
 4. Loop until success or max iterations reached
 """
 
-import logging
 import json
+import logging
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional, Callable, List, Dict, Any
+from typing import Any, Callable, Dict, List, Optional
 
+from .config import AutonomousConfig
+from .llm_utils import extract_json, ollama_complete
 from .models import (
+    AutonomousRun,
+    RunStatus,
     Suggestion,
     SuggestionStatus,
     Verdict,
     VerdictStatus,
-    AutonomousRun,
-    RunStatus,
 )
-from .config import AutonomousConfig
 from .suggestion_generator import SuggestionGenerator
-from .llm_utils import ollama_complete, extract_json
 
 logger = logging.getLogger(__name__)
 

@@ -21,23 +21,24 @@ Usage:
     python autonomous_cli.py --max-suggestions 3
 """
 
-import sys
 import argparse
+import contextlib
+import sys
 from pathlib import Path
 from typing import List, Optional
 
+import questionary
 from rich.console import Console
+from rich.markdown import Markdown
 from rich.panel import Panel
 from rich.table import Table
-from rich.markdown import Markdown
-import questionary
 
 # Ensure agent_factory is importable
 sys.path.insert(0, str(Path(__file__).parent))
 
 from agent_factory.autonomous import (
-    AutonomousRunner,
     AutonomousConfig,
+    AutonomousRunner,
     Suggestion,
     SuggestionStatus,
     Verdict,
@@ -367,7 +368,7 @@ def run_with_live_progress(runner: AutonomousRunner, accepted: List[Suggestion])
         ))
         print_agent_output("worker", "Starting implementation...")
 
-    def after_suggestion(i: int, total: int, suggestion: Suggestion, success: bool):
+    def after_suggestion(i: int, total: int, suggestion: Suggestion, success: bool):  # noqa: ARG001
         diff = runner.get_git_diff()
         if diff and "(No changes" not in diff:
             console.print(Panel(
@@ -580,22 +581,16 @@ def show_settings(config: AutonomousConfig) -> AutonomousConfig:
                 config.target_dir = new_dir
         elif action == "max_suggestions":
             val = questionary.text("Max Suggestions (1-20):", default=str(config.max_suggestions)).ask()
-            try:
+            with contextlib.suppress(ValueError):
                 config.max_suggestions = max(1, min(20, int(val)))
-            except ValueError:
-                pass
         elif action == "max_iterations":
             val = questionary.text("Max Iterations (1-10):", default=str(config.max_iterations)).ask()
-            try:
+            with contextlib.suppress(ValueError):
                 config.max_iterations = max(1, min(10, int(val)))
-            except ValueError:
-                pass
         elif action == "num_ctx":
             val = questionary.text("Context Size:", default=str(config.num_ctx)).ask()
-            try:
+            with contextlib.suppress(ValueError):
                 config.num_ctx = max(2048, int(val))
-            except ValueError:
-                pass
         elif action == "auto_accept":
             config.auto_accept = not config.auto_accept
         
@@ -631,10 +626,8 @@ def run_headless(config: AutonomousConfig):
     run = runner.run_all(suggestions)
     
     # Save
-    try:
+    with contextlib.suppress(Exception):
         runner.save_run()
-    except Exception:
-        pass
     
     # Summary
     console.print("\n[bold]Results:[/bold]")

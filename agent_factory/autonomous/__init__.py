@@ -5,18 +5,18 @@ This module provides autonomous code improvement capabilities using a
 Planner → Worker → Judge pipeline powered by local Ollama models via OpenHands SDK.
 """
 
+from .autonomous_runner import AutonomousRunner
+from .config import AutonomousConfig
 from .models import (
-    Suggestion,
-    SuggestionStatus,
-    SuggestionCategory,
-    Verdict,
-    VerdictStatus,
     AutonomousRun,
     RunStatus,
+    Suggestion,
+    SuggestionCategory,
+    SuggestionStatus,
+    Verdict,
+    VerdictStatus,
 )
-from .config import AutonomousConfig
 from .suggestion_generator import SuggestionGenerator
-from .autonomous_runner import AutonomousRunner
 
 __all__ = [
     # Models

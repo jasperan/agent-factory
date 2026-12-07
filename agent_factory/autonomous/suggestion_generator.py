@@ -7,11 +7,11 @@ complex improvement opportunities into actionable suggestions.
 
 import json
 import logging
-from typing import List, Optional, Generator
+from typing import Generator, List, Optional
 
-from .models import Suggestion, SuggestionCategory
 from .config import AutonomousConfig
-from .llm_utils import ollama_complete, extract_json
+from .llm_utils import extract_json, ollama_complete
+from .models import Suggestion, SuggestionCategory
 
 logger = logging.getLogger(__name__)
 

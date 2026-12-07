@@ -2,8 +2,6 @@
 
 from types import SimpleNamespace
 
-import pytest
-
 from agent_factory.autonomous import autonomous_runner as ar
 from agent_factory.autonomous.autonomous_runner import AutonomousRunner
 from agent_factory.autonomous.config import AutonomousConfig
