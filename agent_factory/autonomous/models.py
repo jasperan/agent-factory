@@ -4,11 +4,12 @@ Data models for the Autonomous Code Improvement System.
 Defines Pydantic models for suggestions, verdicts, and run state.
 """
 
+import uuid
 from datetime import datetime, timezone
 from enum import Enum
 from typing import List, Optional
-from pydantic import BaseModel, Field
-import uuid
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class SuggestionStatus(str, Enum):
@@ -39,9 +40,15 @@ class Suggestion(BaseModel):
     title: str = Field(..., description="Short title for the suggestion")
     description: str = Field(..., description="Detailed description of what to improve")
     category: SuggestionCategory = Field(default=SuggestionCategory.REFACTORING)
-    priority: int = Field(default=5, ge=1, le=10, description="Priority 1-10, higher is more important")
-    affected_files: List[str] = Field(default_factory=list, description="Files that will be modified")
-    acceptance_criteria: List[str] = Field(default_factory=list, description="Criteria for successful implementation")
+    priority: int = Field(
+        default=5, ge=1, le=10, description="Priority 1-10, higher is more important"
+    )
+    affected_files: List[str] = Field(
+        default_factory=list, description="Files that will be modified"
+    )
+    acceptance_criteria: List[str] = Field(
+        default_factory=list, description="Criteria for successful implementation"
+    )
     reasoning: str = Field(default="", description="Why this improvement is suggested")
     
     status: SuggestionStatus = Field(default=SuggestionStatus.PENDING)
@@ -52,8 +59,7 @@ class Suggestion(BaseModel):
     implementation_notes: str = Field(default="")
     iterations: int = Field(default=0, description="Number of worker-judge iterations")
 
-    class Config:
-        use_enum_values = True
+    model_config = ConfigDict(use_enum_values=True)
 
 
 class VerdictStatus(str, Enum):
@@ -69,13 +75,16 @@ class Verdict(BaseModel):
     status: VerdictStatus
     score: float = Field(default=0.0, ge=0.0, le=1.0, description="Quality score 0-1")
     feedback: str = Field(default="", description="Detailed feedback for the worker")
-    criteria_met: List[str] = Field(default_factory=list, description="Which acceptance criteria passed")
-    criteria_failed: List[str] = Field(default_factory=list, description="Which acceptance criteria failed")
+    criteria_met: List[str] = Field(
+        default_factory=list, description="Which acceptance criteria passed"
+    )
+    criteria_failed: List[str] = Field(
+        default_factory=list, description="Which acceptance criteria failed"
+    )
     suggested_fixes: List[str] = Field(default_factory=list, description="Specific fixes to try")
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-    class Config:
-        use_enum_values = True
+    model_config = ConfigDict(use_enum_values=True)
 
 
 class RunStatus(str, Enum):
@@ -112,8 +121,7 @@ class AutonomousRun(BaseModel):
     model: str = Field(default="qwen2.5-coder:latest")
     max_iterations: int = Field(default=3)
     
-    class Config:
-        use_enum_values = True
+    model_config = ConfigDict(use_enum_values=True)
 
     def get_current_suggestion(self) -> Optional[Suggestion]:
         """Get the current suggestion being processed."""

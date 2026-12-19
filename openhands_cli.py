@@ -20,19 +20,19 @@ import warnings
 from pathlib import Path
 from typing import Set
 
+import questionary
 from rich.console import Console
 from rich.panel import Panel
 from rich.syntax import Syntax
 from rich.table import Table
-import questionary
 
 # Suppress warnings
 warnings.filterwarnings("ignore")
 
 from agent_factory.workers.openhands_worker import (
+    DEFAULT_TOOLS,
     OpenHandsWorker,
     ToolOption,
-    DEFAULT_TOOLS,
 )
 
 console = Console()

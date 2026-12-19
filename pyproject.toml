@@ -127,6 +127,15 @@ select = ['E', 'W', 'F', 'I', 'B', 'C4', 'ARG', 'SIM']
 ignore = ['W291', 'W292', 'W293']
 line-length = 100
 
+[tool.ruff.per-file-ignores]
+"tests/*" = ["ARG"]  # stubs/monkeypatched lambdas take unused args
+"autonomous_cli.py" = ["E402", "E501"]  # sys.path bootstrap before imports; legacy long lines
+"openhands_cli.py" = ["E402", "E501"]
+# Legacy long lines (mostly inside LLM prompt strings); new files are held to 100.
+"agent_factory/autonomous/autonomous_runner.py" = ["E501"]
+"agent_factory/autonomous/suggestion_generator.py" = ["E501"]
+"agent_factory/workers/openhands_worker.py" = ["E501"]
+
 [tool.black]
 line-length = 100
 target-version = ['py310']
@@ -137,6 +146,7 @@ line_length = 100
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
@@ -144,6 +154,9 @@ addopts = [
     "-v",
     "--strict-markers",
     "--tb=short",
+]
+filterwarnings = [
+    "error::pydantic.warnings.PydanticDeprecatedSince20",
 ]
 # Ignore removed duplicate directory and cache
 norecursedirs = ["Agent-Factory", ".git", ".venv", "__pycache__", ".pytest_cache", "drafts"]

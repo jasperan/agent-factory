@@ -8,24 +8,24 @@ Manages the complete autonomous code improvement cycle:
 4. Loop until success or max iterations reached
 """
 
-import logging
 import json
+import logging
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional, Callable, List, Dict, Any
+from typing import Any, Callable, Dict, List, Optional
 
+from .config import AutonomousConfig
+from .llm_utils import extract_json, ollama_complete
 from .models import (
+    AutonomousRun,
+    RunStatus,
     Suggestion,
     SuggestionStatus,
     Verdict,
     VerdictStatus,
-    AutonomousRun,
-    RunStatus,
 )
-from .config import AutonomousConfig
 from .suggestion_generator import SuggestionGenerator
-from .llm_utils import ollama_complete, extract_json
 
 logger = logging.getLogger(__name__)
 
@@ -140,6 +140,14 @@ class AutonomousRunner:
         files_list = '\n'.join(f'  - {f}' for f in suggestion.affected_files)
         criteria_list = '\n'.join(f'  - {c}' for c in suggestion.acceptance_criteria)
         
+        feedback_section = ""
+        if suggestion.iterations > 1 and suggestion.implementation_notes:
+            feedback_section = f"""
+## Judge Feedback From Previous Attempt
+{suggestion.implementation_notes}
+Address this feedback in your changes.
+"""
+
         task_prompt = f"""You are a code improvement agent. Implement the following improvement.
 
 ## Task: {suggestion.title}
@@ -152,7 +160,7 @@ class AutonomousRunner:
 
 ## Acceptance Criteria
 {criteria_list}
-
+{feedback_section}
 ## Workspace
 Working directory: {workspace}
 
@@ -198,9 +206,14 @@ IMPORTANT: You MUST use the file_editor tool to actually modify the files. Do no
         # Read current state of affected files
         files_content = {}
         target = self.config.get_target_path()
+        target_resolved = target.resolve()
         for file_path in suggestion.affected_files:
-            full_path = target / file_path
-            if full_path.exists():
+            # affected_files come from LLM output: never read outside the target repo.
+            full_path = (target / file_path).resolve()
+            if not full_path.is_relative_to(target_resolved):
+                logger.warning(f"Ignoring affected file outside target repo: {file_path}")
+                continue
+            if full_path.is_file():
                 try:
                     files_content[file_path] = full_path.read_text()[:10000]
                 except Exception:
@@ -320,12 +333,19 @@ Provide your verdict as JSON."""
         self.current_run = run
         return run
     
-    def run_all(self, accepted_suggestions: List[Suggestion]) -> AutonomousRun:
+    def run_all(
+        self,
+        accepted_suggestions: List[Suggestion],
+        before_suggestion: Optional[Callable[[int, int, Suggestion], None]] = None,
+        after_suggestion: Optional[Callable[[int, int, Suggestion, bool], None]] = None,
+    ) -> AutonomousRun:
         """
         Run the complete pipeline for all accepted suggestions.
         
         Args:
             accepted_suggestions: Suggestions that have been accepted for implementation
+            before_suggestion: Optional hook (index, total, suggestion) before each run
+            after_suggestion: Optional hook (index, total, suggestion, success) after each run
             
         Returns:
             Completed AutonomousRun with results
@@ -344,7 +364,13 @@ Provide your verdict as JSON."""
         for i, suggestion in enumerate(accepted_suggestions):
             self._emit_status(f"Processing suggestion {i + 1}/{len(accepted_suggestions)}")
             
+            if before_suggestion:
+                before_suggestion(i, len(accepted_suggestions), suggestion)
+
             success = self.run_suggestion(suggestion)
+
+            if after_suggestion:
+                after_suggestion(i, len(accepted_suggestions), suggestion, success)
             
             if success:
                 run.completed_count += 1

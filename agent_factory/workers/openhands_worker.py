@@ -35,14 +35,15 @@ LITELLM OLLAMA INTEGRATION:
     - Set `keep_alive` for persistent model loading
 """
 
+import contextlib
+import logging
 import os
 import time
-import logging
 import warnings
-from typing import List, Optional, Any, Set
 from dataclasses import dataclass, field
-from pathlib import Path
 from enum import Enum
+from pathlib import Path
+from typing import Any, List, Optional, Set
 
 # Suppress warnings and noisy logs
 warnings.filterwarnings("ignore")
@@ -52,7 +53,7 @@ logging.getLogger("httpx").setLevel(logging.ERROR)
 
 # Check SDK availability
 try:
-    import openhands.sdk
+    import openhands.sdk  # noqa: F401
     SDK_AVAILABLE = True
 except ImportError:
     SDK_AVAILABLE = False
@@ -134,7 +135,7 @@ class OpenHandsWorker:
         enabled_tools: Optional[Set[ToolOption]] = None,
         enable_tool_calling: bool = True,
         keep_alive: str = "5m",
-        **kwargs
+        **kwargs  # noqa: ARG002 - accepted for call-site compatibility
     ):
         """
         Initialize OpenHands worker.
@@ -289,9 +290,9 @@ class OpenHandsWorker:
                 execution_time=time.time() - start_time
             )
 
-    def _run_sdk_task(self, task: str, timeout: int, on_log=None) -> OpenHandsResult:
+    def _run_sdk_task(self, task: str, timeout: int, on_log=None) -> OpenHandsResult:  # noqa: ARG002
         """Internal method to run task using the SDK."""
-        from openhands.sdk import Agent, LLM, Conversation
+        from openhands.sdk import LLM, Agent, Conversation
         from openhands.sdk.context.condenser import LLMSummarizingCondenser
         from pydantic import SecretStr
 
@@ -302,10 +303,8 @@ class OpenHandsWorker:
         files_before = {}
         for f in workspace.rglob("*"):
             if f.is_file() and not any(p in str(f) for p in [".git", "__pycache__", ".pyc"]):
-                try:
+                with contextlib.suppress(OSError):
                     files_before[str(f)] = f.stat().st_mtime
-                except OSError:
-                    pass
         
         # 1. Setup LLM with Ollama optimizations
         api_key = os.getenv("LLM_API_KEY", "ollama")  # Ollama accepts any key
@@ -483,5 +482,5 @@ def create_openhands_worker(
     return OpenHandsWorker(
         model=model,
         enabled_tools=enabled_tools,
-        **kwargs
+        **kwargs  # noqa: ARG002 - accepted for call-site compatibility
     )

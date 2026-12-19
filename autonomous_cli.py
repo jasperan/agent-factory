@@ -21,23 +21,24 @@ Usage:
     python autonomous_cli.py --max-suggestions 3
 """
 
-import sys
 import argparse
+import contextlib
+import sys
 from pathlib import Path
 from typing import List, Optional
 
+import questionary
 from rich.console import Console
+from rich.markdown import Markdown
 from rich.panel import Panel
 from rich.table import Table
-from rich.markdown import Markdown
-import questionary
 
 # Ensure agent_factory is importable
 sys.path.insert(0, str(Path(__file__).parent))
 
 from agent_factory.autonomous import (
-    AutonomousRunner,
     AutonomousConfig,
+    AutonomousRunner,
     Suggestion,
     SuggestionStatus,
     Verdict,
@@ -357,22 +358,17 @@ def run_with_live_progress(runner: AutonomousRunner, accepted: List[Suggestion])
     runner.on_verdict = on_verdict
     
     console.print()
-    print_agent_output("system", f"Starting autonomous run with {len(accepted)} suggestions")
     console.print()
     
-    for i, suggestion in enumerate(accepted):
-        # Show suggestion header
+    def before_suggestion(i: int, total: int, suggestion: Suggestion):
         console.print(Panel.fit(
             f"[bold]{suggestion.title}[/bold]\n[dim]{suggestion.description[:200]}...[/dim]",
-            title=f"[bold cyan]📋 Suggestion {i+1}/{len(accepted)}[/bold cyan]",
+            title=f"[bold cyan]📋 Suggestion {i+1}/{total}[/bold cyan]",
             border_style="cyan"
         ))
-        
-        # Run suggestion (callbacks will show progress)
         print_agent_output("worker", "Starting implementation...")
-        success = runner.run_suggestion(suggestion)
-        
-        # Show diff
+
+    def after_suggestion(i: int, total: int, suggestion: Suggestion, success: bool):  # noqa: ARG001
         diff = runner.get_git_diff()
         if diff and "(No changes" not in diff:
             console.print(Panel(
@@ -380,12 +376,15 @@ def run_with_live_progress(runner: AutonomousRunner, accepted: List[Suggestion])
                 title="[bold green]📝 FILE CHANGES[/bold green]",
                 border_style="green" if success else "red"
             ))
-        
+
         status_icon = "✅" if success else "❌"
         status_color = "green" if success else "red"
         console.print(f"\n[{status_color}]{status_icon} Suggestion {i+1} {'completed' if success else 'failed'}[/{status_color}]\n")
         console.print("─" * 60)
-    
+
+    # run_all creates runner.current_run so the caller can persist it afterwards
+    runner.run_all(accepted, before_suggestion=before_suggestion, after_suggestion=after_suggestion)
+
     print_agent_output("system", "Autonomous run complete!")
 
 
@@ -582,22 +581,16 @@ def show_settings(config: AutonomousConfig) -> AutonomousConfig:
                 config.target_dir = new_dir
         elif action == "max_suggestions":
             val = questionary.text("Max Suggestions (1-20):", default=str(config.max_suggestions)).ask()
-            try:
+            with contextlib.suppress(ValueError):
                 config.max_suggestions = max(1, min(20, int(val)))
-            except ValueError:
-                pass
         elif action == "max_iterations":
             val = questionary.text("Max Iterations (1-10):", default=str(config.max_iterations)).ask()
-            try:
+            with contextlib.suppress(ValueError):
                 config.max_iterations = max(1, min(10, int(val)))
-            except ValueError:
-                pass
         elif action == "num_ctx":
             val = questionary.text("Context Size:", default=str(config.num_ctx)).ask()
-            try:
+            with contextlib.suppress(ValueError):
                 config.num_ctx = max(2048, int(val))
-            except ValueError:
-                pass
         elif action == "auto_accept":
             config.auto_accept = not config.auto_accept
         
@@ -633,10 +626,8 @@ def run_headless(config: AutonomousConfig):
     run = runner.run_all(suggestions)
     
     # Save
-    try:
+    with contextlib.suppress(Exception):
         runner.save_run()
-    except Exception:
-        pass
     
     # Summary
     console.print("\n[bold]Results:[/bold]")
